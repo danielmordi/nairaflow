@@ -38,3 +38,10 @@ SELECT type,
        COUNT(*) FILTER (WHERE is_fraud) AS fraud_cases
 FROM silver.transactions
 GROUP BY type;
+
+CREATE TABLE IF NOT EXISTS silver.rejected_rows (
+    source_file text NOT NULL,
+    source_row bigint NOT NULL,
+    reasons text NOT NULL,
+    PRIMARY KEY (source_file, source_row)
+);

@@ -1,0 +1,4 @@
+step,type,amount,nameOrig,oldbalanceOrg,newbalanceOrig,nameDest,oldbalanceDest,newbalanceDest,isFraud,isFlaggedFraud
+1,PAYMENT,100.00,C1,500,400,M1,0,0,0,0
+1,PAYMENT,abc,C2,500,400,M2,0,0,0,0
+1,PAYMNT,-5,C3,500,400,M3,0,0,0,0

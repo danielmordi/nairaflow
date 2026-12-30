@@ -5,6 +5,13 @@ from pathlib import Path
 
 import psycopg
 
+from validator import check_row
+
+REJECT_SQL = """
+INSERT INTO silver.rejected_rows (source_file, source_row, reasons)
+VALUES (%s, %s, %s)
+ON CONFLICT (source_file, source_row) DO NOTHING
+"""
 
 def load_env(path):
     for line in path.read_text(encoding="utf-8").splitlines():
@@ -32,15 +39,23 @@ ON CONFLICT (source_file, source_row) DO NOTHING
 """
 
 LIMIT = int(os.environ.get("LIMIT", "0")) or None
+DATA_FILE = os.environ.get("DATA_FILE", "DATA_")
+SOURCE = os.path.basename(DATA_FILE)
 BATCH_SIZE = 1_000
 
 def read_batches():
-    with open("data/raw/paysim.csv", newline="", encoding="utf-8") as file:
+    with open(DATA_FILE, newline="", encoding="utf-8") as file:
         numbered = islice(enumerate(csv.DictReader(file), start=1), LIMIT)
 
         while batch := list(islice(numbered, BATCH_SIZE)):
-            yield [list(row.values()) + ["paysim.csv", number]
-                   for number, row in batch]
+            rows = [list(row.values()) + [SOURCE, number]
+                    for number, row in batch]
+            rejects = []
+            for number, row in batch:
+                errors, flags = check_row(row)
+                if errors:
+                    rejects.append((SOURCE, number, ", ".join(errors)))
+            yield rows, rejects
 
 with psycopg.connect(
     host=os.environ["POSTGRES_HOST"],
@@ -53,11 +68,15 @@ with psycopg.connect(
             tried = 0
             new = 0
 
-            for rows in read_batches():
+            for rows, rejects in read_batches():
                 cur.executemany(SQL, rows)
-                conn.commit()
                 tried += len(rows)
                 new += cur.rowcount
+
+                if rejects:
+                    cur.executemany(REJECT_SQL, rejects)
+
+                conn.commit()
 
                 if tried % 100_000 == 0:
                     print("Tried:", tried, "New:", new)
