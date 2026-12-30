@@ -31,7 +31,7 @@ INSERT INTO bronze.paysim_raw (
 ON CONFLICT (source_file, source_row) DO NOTHING
 """
 
-LIMIT = None
+LIMIT = int(os.environ.get("LIMIT", "0")) or None
 BATCH_SIZE = 1_000
 
 def read_batches():
