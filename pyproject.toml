@@ -7,7 +7,7 @@ build-backend = "setuptools.build_meta"
 name = "nairaflow"
 version = "0.1.0"
 description = "A financial data engineering platform"
-requires-python = ">=3.13,<3.14"
+requires-python = ">=3.13,<3.16"
 dependencies = []
 
 [project.optional-dependencies]
